@@ -61,6 +61,8 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
 @media(max-width:420px){
   .day-metrics{grid-template-columns:repeat(2,1fr)}.metric.status-metric{grid-column:1/-1}.today-grid{grid-template-columns:1fr 1fr}.today-box:last-child{grid-column:1/-1}
 }
+
+.rba-week{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:#101b27;min-width:0}.rba-line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rba-muted{color:var(--muted);font-size:12px;line-height:1.5}.rba-good{color:#6ee7a8}.rba-bad{color:#ff8f8f}.rba-warn{color:#ffd166}.rba-bar{height:9px;background:#2b3948;border-radius:8px;overflow:hidden;margin:8px 0}.rba-bar span{display:block;height:100%;background:#39d98a}.rba-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0}.rba-days button{min-width:0;padding:7px 1px;background:#263544;color:var(--text);font-size:11px;line-height:1.5}.rba-days button.bad{background:#633039}.rba-days button.warn{background:#554420}.rba-days button.rest{background:#17352b}.rba-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rba-edit label{font-size:12px;color:var(--muted);min-width:0}.rba-edit input,.rba-edit select{display:block;width:100%;min-width:0;margin-top:4px}.rba-edit input[type=checkbox]{width:auto;display:inline}.rba-notes{font-size:12px;line-height:1.5;margin-top:8px;overflow-wrap:anywhere}.rba-week details{margin-top:8px}.rba-week summary{cursor:pointer;font-size:13px}.rba-detail{padding:6px 0;border-bottom:1px solid var(--border)}
 </style>
 </head>
 <body>
@@ -109,6 +111,24 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
     </div>
   </section>
 
+<section class="card section" id="rbaSection">
+<h2>RBA Working Hours Monitor</h2>
+<div class="rba-muted">Sunday–Saturday · 60 h/week · 12 h/day · IDL (no second break deduction). Normal shift 8 AM–5 PM, 8 net hours. OT must be approved before working. PE cutoff 8 PM; up to 9 PM only with prior special approval.</div>
+<div id="rbaCurrent" style="margin-top:12px"></div>
+<div id="rbaWeeks"></div>
+<details id="rbaEditor"><summary>Daily shift &amp; OT approval settings</summary>
+<p class="rba-muted">Tap any day above to edit. Default: 8 normal hours Mon–Fri, zero on weekends, leave and public holidays. Confirm exceptions and cross-month records. Actual OT means approved net OT hours worked.</p>
+<div class="rba-edit">
+<label>Date<input type="date" id="rbaDate"></label>
+<label>Normal hours (net)<input type="number" min="0" max="24" step="0.25" id="rbaNormal"></label>
+<label>Planned net OT<input type="number" min="0" max="24" step="0.25" id="rbaPlan"></label>
+<label>Actual net OT (blank = unrecorded)<input type="number" min="0" max="24" step="0.25" id="rbaActual"></label>
+<label>Planned finish time<input type="time" id="rbaFinish"></label>
+<label>Actual finish time<input type="time" id="rbaActualFinish"></label>
+<label><input type="checkbox" id="rbaApproved"> OT approval confirmed</label>
+<label><input type="checkbox" id="rbaSpecial"> Prior special approval (after 8 PM)</label>
+</div><button class="btn-primary" style="width:100%;margin-top:10px" onclick="saveRbaDay()">Save day settings</button></details>
+</section>
   <section class="card section">
     <h2>Current Month Position</h2>
     <div class="progress"><div id="progressBar"></div></div>
@@ -116,8 +136,8 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
     <div class="summary-grid">
       <div class="summary"><span>Planned up to today</span><strong id="planToToday">0 hrs</strong></div>
       <div class="summary"><span>Actual up to today</span><strong id="actualToToday">0 hrs</strong></div>
-      <div class="summary"><span>Maximum Month-End OT</span><strong id="maxMonthEndOT">0 hrs</strong></div>
-      <div class="summary"><span>Maximum Month-End OT Pay</span><strong id="maxMonthEndPay">RM 0.00</strong></div>
+      <div class="summary"><span>Projected Month-End OT</span><strong id="maxMonthEndOT">0 hrs</strong></div>
+      <div class="summary"><span>Projected Month-End OT Pay</span><strong id="maxMonthEndPay">RM 0.00</strong></div>
       <div class="summary"><span>Missed OT</span><strong id="missedBox">0 hrs</strong></div>
       <div class="summary"><span>Missed OT Pay</span><strong id="missedPayBox">RM 0.00</strong></div>
     </div>
@@ -149,7 +169,7 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
     <h2>Monthly OT Plan Setup</h2>
     <div class="quick-grid">
       <div class="quick-box"><label>Weekday OT Hours</label><input type="number" id="weekdayHours" min="0" step="0.5" value="3"></div>
-      <div class="quick-box"><label>Saturday OT Hours</label><input type="number" id="saturdayHours" min="0" step="0.5" value="8"></div>
+      <div class="quick-box"><label>Saturday OT Hours</label><input type="number" id="saturdayHours" min="0" step="0.5" value="5"></div>
       <div class="quick-box"><label>Sunday OT Hours</label><input type="number" id="sundayHours" min="0" step="0.5" value="0"></div>
       <div class="quick-box"><label>Public Holiday OT Hours</label><input type="number" id="phHours" min="0" step="0.5" value="8"></div>
     </div>
@@ -171,10 +191,11 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
 <script>
 "use strict";
 const STORAGE_KEY="monthly_ot_planner_v6";
-let state={otRates:{},dailyPlans:{},dailyActuals:{},dayTypes:{}};
+let state={otRates:{},dailyPlans:{},dailyActuals:{},dayTypes:{},rba:{}};
 
 const LEGACY_KEYS=[
 "monthly_ot_planner_v6",
+"ot_tracker_mobile_cards_v1",
 "monthly_ot_planner_v5",
 "monthly_ot_planner_v4",
 "monthly_ot_planner_v3",
@@ -204,7 +225,7 @@ function migrateLegacyDataIfNeeded(){
   }
 }
 
-function loadState(){const saved=localStorage.getItem(STORAGE_KEY);if(!saved)return;try{const p=JSON.parse(saved);state={otRates:p.otRates||{},dailyPlans:p.dailyPlans||{},dailyActuals:p.dailyActuals||{},dayTypes:p.dayTypes||{}}}catch(e){console.error(e)}}
+function loadState(){const saved=localStorage.getItem(STORAGE_KEY);if(!saved)return;try{const p=JSON.parse(saved);state={otRates:p.otRates||{},dailyPlans:p.dailyPlans||{},dailyActuals:p.dailyActuals||{},dayTypes:p.dayTypes||{},rba:p.rba||{}}}catch(e){console.error(e)}}
 function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
 function currentMonth(){return document.getElementById("monthPicker").value}
 function fmt(n){return Number(n||0).toFixed(1).replace(".0","")}
@@ -221,6 +242,7 @@ function cutoffDay(){const now=new Date();const[y,m]=currentMonth().split("-").m
 function syncSettings(){const m=currentMonth();if(state.otRates[m]==null)state.otRates[m]=20;document.getElementById("otRate").value=state.otRates[m]}
 
 function quickFillPlan(){
+  if(!confirm("Replace planned OT for this month? Actual OT records will be kept. Review RBA warnings afterward."))return;
   const wd=Number(document.getElementById("weekdayHours").value||0),sat=Number(document.getElementById("saturdayHours").value||0),
         sun=Number(document.getElementById("sundayHours").value||0),ph=Number(document.getElementById("phHours").value||0);
   for(let day=1;day<=daysInSelectedMonth();day++){
@@ -242,7 +264,8 @@ function saveMonthlyPlan(){
 }
 
 function saveActual(){
-  const d=document.getElementById("actualDate").value,h=Number(document.getElementById("actualHours").value||0);
+  const d=document.getElementById("actualDate").value,h=Number(document.getElementById("actualHours").value);
+  if(document.getElementById("actualHours").value===""||!Number.isFinite(h)||h<0||d>rbaToday()){alert("Enter non-negative actual hours for today or a past date.");return;}
   if(!d){alert("Please select a date.");return}
   state.dailyActuals[d]=h;
   if(d.slice(0,7)!==currentMonth()){document.getElementById("monthPicker").value=d.slice(0,7);syncSettings()}
@@ -255,9 +278,9 @@ function render(){
   let totalPlan=0,totalActual=0,plannedToToday=0,actualToToday=0,futurePlan=0;
   for(let day=1;day<=days;day++){
     const d=dateForDay(day),p=Number(state.dailyPlans[d]||0),a=Number(state.dailyActuals[d]||0);
-    totalPlan+=p;totalActual+=a;if(day<=cut){plannedToToday+=p;actualToToday+=a}else{futurePlan+=p}
+    totalPlan+=p;totalActual+=a;if(day<=cut && (d!==rbaToday()||rbaHas(d))){plannedToToday+=p;actualToToday+=a}else{futurePlan+=p}
   }
-  const missed=Math.max(plannedToToday-actualToToday,0),achievement=plannedToToday>0?(actualToToday/plannedToToday)*100:0,maxEnd=totalActual+futurePlan;
+  const missed=Array.from({length:cut},(_,i)=>dateForDay(i+1)).reduce((s,d)=>s+(d===rbaToday()&&!rbaHas(d)?0:Math.max(0,Number(state.dailyPlans[d]||0)-Number(state.dailyActuals[d]||0))),0),achievement=plannedToToday>0?(actualToToday/plannedToToday)*100:0,maxEnd=totalActual+futurePlan;
   document.getElementById("kpiPlan").textContent=fmt(totalPlan)+" hrs";
   document.getElementById("kpiPlannedPay").textContent=money(totalPlan*rate);
   document.getElementById("kpiActual").textContent=fmt(totalActual)+" hrs";
@@ -278,7 +301,7 @@ function render(){
   if(missed>0){st.textContent="Missed "+fmt(missed)+" hrs";st.style.color="#ff8f8f"}
   else if(actualToToday>plannedToToday){st.textContent="Above Plan by "+fmt(actualToToday-plannedToToday)+" hrs";st.style.color="#6ee7a8"}
   else{st.textContent="On Plan";st.style.color="var(--text)"}
-  renderToday(rate);renderDesktop(days,rate);renderMobile(days,rate);
+  renderToday(rate);renderDesktop(days,rate);renderMobile(days,rate);renderRBA();
 }
 
 function renderToday(rate){
@@ -287,7 +310,7 @@ function renderToday(rate){
   document.getElementById("todayTitle").textContent=prettyDate(d)+" · "+dayName(d);
   document.getElementById("todayPlan").textContent=fmt(p)+" hrs";
   document.getElementById("todayActual").textContent=fmt(a)+" hrs";
-  document.getElementById("todayPay").textContent=money(a*rate);
+  document.getElementById("todayPay").textContent=money(a*Number(state.otRates[d.slice(0,7)]??rate));
 }
 
 function renderDesktop(days,rate){
@@ -375,7 +398,70 @@ function exportCSV(){
   const blob=new Blob([csv],{type:"text/csv"}),link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="OT_"+currentMonth()+".csv";link.click();URL.revokeObjectURL(link.href);
 }
 
+
+function rbaDateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function rbaToday(){return rbaDateStr(new Date())}
+function rbaAdd(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return rbaDateStr(x)}
+function rbaStart(d){return rbaAdd(d,-new Date(d+'T12:00:00').getDay())}
+function rbaHas(d){return Object.prototype.hasOwnProperty.call(state.dailyActuals,d)}
+function rbaMeta(d){return (state.rba||{})[d]||{}}
+function rbaNormal(d){const v=rbaMeta(d).normal;return v!=null?Number(v):getDayType(d)==='Weekday'?8:0}
+function rbaDay(d){
+ const m=rbaMeta(d),normal=rbaNormal(d),plan=Number(state.dailyPlans[d]||0),actual=Number(state.dailyActuals[d]||0),has=rbaHas(d),today=rbaToday();
+ const pending=d>today||(d===today&&!has),effective=pending?plan:actual;
+ const warnings=[],violations=[];
+ function check(ot,finish,label){if(normal+ot>12)violations.push(label+' >12 h');if(ot<=0)return;
+ if(!m.approved)warnings.push(label+' approval unconfirmed');
+ if(!finish && normal===8 && getDayType(d)==='Weekday') {const minutes=17*60+Math.round(ot*60);finish=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}
+ if(!finish)warnings.push(label+' finish time missing');
+ else if(finish>'21:00'||(finish>'20:00'&&!m.special))violations.push(label+' cutoff exceeded');
+ }
+ check(plan,m.finish,'Plan');if(has)check(actual,m.actualFinish,'Actual');
+ if(d<today&&!has&&plan>0)warnings.push('Actual OT missing');
+ return {d,normal,plan,actual,has,pending,effective,warnings,violations};
+}
+function rbaWeek(start){
+ const days=Array.from({length:7},(_,i)=>rbaDay(rbaAdd(start,i))),sum=k=>days.reduce((a,b)=>a+b[k],0);
+ const normal=sum('normal'),plan=sum('plan'),actual=sum('actual'),projected=normal+sum('effective'),planned=normal+plan;
+ const elapsed=days.filter(x=>x.d<=rbaToday()).reduce((s,x)=>s+x.normal+x.actual,0);
+ const actualTotal=normal+actual,remaining=Math.max(0,60-actualTotal),unallocated=Math.max(0,60-projected);
+ const issues=[],notes=[];
+ if(planned>60)issues.push('Original plan exceeds 60 h');if(actualTotal>60)issues.push('Recorded OT + full-week scheduled shifts exceed 60 h');if(projected>60)issues.push('Projected week exceeds 60 h');
+ if(days.every(x=>x.normal+x.effective>0))issues.push('No projected rest day');
+ for(const x of days){if(x.violations.length)issues.push(x.d.slice(5)+': '+x.violations.join(', '));if(x.warnings.length)notes.push(x.d.slice(5)+': '+x.warnings.join(', '));}
+ for(const x of days){const streak=Array.from({length:7},(_,i)=>rbaDay(rbaAdd(x.d,-i))).every(y=>y.normal+y.effective>0);if(streak){issues.push('7 consecutive working days ending '+x.d.slice(5));break;}}
+ if(days.some(x=>x.d.slice(0,7)!==currentMonth()))notes.push('Cross-month week: verify adjacent month records and normal shifts.');
+ return {start,days,normal,plan,actual,projected,planned,elapsed,remaining,unallocated,issues,notes};
+}
+function rbaWeekHTML(w){
+ const status=w.issues.length?'Limit / rule warning':w.notes.length?'Review required':'Within modeled limits';
+ const cls=w.issues.length?'rba-bad':w.notes.length?'rba-warn':'rba-good';
+ return `<div class="rba-week"><div class="rba-line"><strong>${w.start.slice(5)} – ${rbaAdd(w.start,6).slice(5)}</strong><strong class="${cls}">${status}</strong></div>
+ <div class="rba-line" style="margin-top:8px"><span>Projected working hours</span><strong>${fmt(w.projected)} / 60 h</strong></div><div class="rba-bar"><span style="width:${Math.min(100,w.projected/60*100)}%;background:${w.projected>60?'#ff6b6b':'#39d98a'}"></span></div>
+ <div class="rba-edit"><div class="rba-muted">Normal shift<br><strong>${fmt(w.normal)} h</strong></div><div class="rba-muted">Weekly OT allowance<br><strong>${fmt(Math.max(0,60-w.normal))} h</strong></div><div class="rba-muted">Planned OT<br><strong>${fmt(w.plan)} h</strong></div><div class="rba-muted">Recorded OT<br><strong>${fmt(w.actual)} h</strong></div><div class="rba-muted">OT balance after recorded OT<br><strong>${fmt(w.remaining)} h</strong></div><div class="rba-muted">Unallocated after projection<br><strong>${fmt(w.unallocated)} h</strong></div></div>
+ <div class="rba-days">${w.days.map(x=>`<button class="${x.violations.length?'bad':x.warnings.length?'warn':x.normal+x.effective===0?'rest':''}" onclick="editRbaDay('${x.d}')">${dayName(x.d)}<br>${x.d.slice(-2)}<br>${fmt(x.normal+x.effective)}h</button>`).join('')}</div>
+ ${w.issues.length?'<div class="rba-notes rba-bad">'+w.issues.join('<br>')+'</div>':''}
+ ${w.notes.length?'<details><summary class="rba-warn">Review details (${w.notes.length})</summary><div class="rba-notes">'+w.notes.join('<br>')+'</div></details>':''}</div>`;
+}
+function renderRBA(){
+ const first=currentMonth()+'-01',last=dateForDay(daysInSelectedMonth()),weeks=[];
+ for(let d=rbaStart(first);d<=last;d=rbaAdd(d,7))weeks.push(rbaWeek(d));
+ const current=rbaStart(rbaToday()),w=weeks.find(x=>x.start===current);
+ const remainingPlan=weeks.reduce((sum,w)=>sum+w.days.filter(x=>x.d.slice(0,7)===currentMonth()&&x.pending).reduce((s,x)=>s+x.plan,0),0);
+ const recorded=Object.entries(state.dailyActuals).filter(([d])=>d.startsWith(currentMonth())).reduce((s,[d,v])=>s+Number(v||0),0);
+ const rate=Number(state.otRates[currentMonth()]||0);
+ const projectedPay=(recorded+remainingPlan)*rate;
+ const issues=weeks.some(x=>x.issues.length),notes=weeks.some(x=>x.notes.length);
+ document.getElementById('rbaCurrent').innerHTML=`<div class="rba-week"><div class="rba-line"><span>Projected monthly OT pay</span><strong>${money(projectedPay)}</strong></div><div class="rba-notes ${issues?'rba-bad':notes?'rba-warn':'rba-good'}">${issues?'Not RBA-cleared: adjust flagged weeks before relying on this projection.':notes?'Conditional projection: confirm approvals, finish times and missing records.':'Projection within modeled limits.'}</div>${w?`<div class="rba-line" style="margin-top:10px"><span>This week: OT balance after recorded OT</span><strong>${fmt(w.remaining)} h</strong></div>`:''}<p class="rba-muted">Weekly balance is not permission to work: daily cutoff, rest days and approval still apply. Scheduled normal hours are assumed worked unless edited.</p></div>`;
+ document.getElementById('rbaWeeks').innerHTML=weeks.map(rbaWeekHTML).join('');
+ if(!document.getElementById('rbaDate').value)loadRbaEditor(rbaToday());
+}
+function loadRbaEditor(d){const m=rbaMeta(d);document.getElementById('rbaDate').value=d;document.getElementById('rbaNormal').value=rbaNormal(d);document.getElementById('rbaPlan').value=state.dailyPlans[d]||0;document.getElementById('rbaActual').value=rbaHas(d)?state.dailyActuals[d]:'';document.getElementById('rbaFinish').value=m.finish||'';document.getElementById('rbaActualFinish').value=m.actualFinish||'';document.getElementById('rbaApproved').checked=!!m.approved;document.getElementById('rbaSpecial').checked=!!m.special;}
+function editRbaDay(d){loadRbaEditor(d);const e=document.getElementById('rbaEditor');e.open=true;e.scrollIntoView({block:'nearest',behavior:'smooth'});}
+function saveRbaDay(){const get=id=>document.getElementById(id),d=get('rbaDate').value,n=Number(get('rbaNormal').value),p=Number(get('rbaPlan').value),raw=get('rbaActual').value,a=Number(raw);if(!d||![n,p,a].every(x=>Number.isFinite(x)&&x>=0&&x<=24)||(raw!==''&&d>rbaToday())){alert('Check hours and date. Actual OT cannot be entered for future dates.');return;}if(!state.rba)state.rba={};state.rba[d]={normal:n,finish:get('rbaFinish').value,actualFinish:get('rbaActualFinish').value,approved:get('rbaApproved').checked,special:get('rbaSpecial').checked};state.dailyPlans[d]=p;if(raw==='')delete state.dailyActuals[d];else state.dailyActuals[d]=a;saveState();render();loadRbaEditor(d);}
+
 migrateLegacyDataIfNeeded();
+try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!localStorage.getItem(STORAGE_KEY+"_pre_rba_backup"))localStorage.setItem(STORAGE_KEY+"_pre_rba_backup",raw);}catch(e){console.warn(e);}
 loadState();
 const now=new Date(),localMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),localDate=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 document.getElementById("monthPicker").value=localMonth;document.getElementById("actualDate").value=localDate;syncSettings();render();
@@ -383,6 +469,7 @@ document.getElementById("monthPicker").value=localMonth;document.getElementById(
 document.getElementById("monthPicker").addEventListener("change",()=>{syncSettings();document.getElementById("actualDate").value=currentMonth()+"-01";render()});
 document.getElementById("otRate").addEventListener("input",e=>{state.otRates[currentMonth()]=Number(e.target.value||0);saveState();render()});
 document.getElementById("actualDate").addEventListener("change",render);
+document.getElementById("rbaDate").addEventListener("change",e=>{if(e.target.value)loadRbaEditor(e.target.value)});
 
 let deferredPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;document.getElementById("installBox").style.display="block"});

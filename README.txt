@@ -1,6 +1,1 @@
-DATA-SAFE UPDATE
-- Keeps the existing localStorage key: monthly_ot_planner_v6
-- Checks earlier keys and migrates compatible data if needed.
-- Do not clear browser/site data when updating.
-- Replace index.html and sw.js on GitHub.
-- Backup Data button exports a JSON backup for extra safety.
+RBA update: back up current data on the phone before deployment. Replace index.html and sw.js in the same GitHub repository; do not clear site data. Existing keys supported; pre-upgrade snapshot saved locally. Assumes IDL and 8-hour weekdays; edit exceptions. Warnings are based on entered hours, not official approval.
