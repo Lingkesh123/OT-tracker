@@ -1,1 +1,1 @@
-RBA update: back up current data on the phone before deployment. Replace index.html and sw.js in the same GitHub repository; do not clear site data. Existing keys supported; pre-upgrade snapshot saved locally. Assumes IDL and 8-hour weekdays; edit exceptions. Warnings are based on entered hours, not official approval.
+Strict hour limits; no approval fields. Back up data before replacing index.html and sw.js. Actual records are retained even if limits exceeded.
