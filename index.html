@@ -113,7 +113,7 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
 
 <section class="card section" id="rbaSection">
 <h2>Weekly RBA</h2>
-<div class="rba-muted">Sunday–Saturday · 60 h/week · 12 h/day · 8 PM cutoff</div>
+<div class="rba-muted">Sunday–Saturday · 60 h/week · 12 h/day · Plan 8 PM · Actual 9 PM</div>
 <div id="rbaCurrent" style="margin-top:12px"></div>
 <div id="rbaWeeks"></div><div id="rbaMonthWarnings" class="rba-notes"></div>
 <details id="rbaEditor"><summary>Optional: shift hours</summary>
@@ -164,7 +164,7 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
   <section class="card section">
     <h2>Monthly OT Plan Setup</h2>
     <div class="quick-grid">
-      <div class="quick-box"><label>Weekday OT Hours</label><input type="number" id="weekdayHours" min="0" step="0.5" value="3"></div>
+      <div class="quick-box"><label>Weekday OT Hours</label><input type="number" id="weekdayHours" min="0" max="3" step="0.5" value="3"></div>
       <div class="quick-box"><label>Saturday OT Hours</label><input type="number" id="saturdayHours" min="0" step="0.5" value="5"></div>
       <div class="quick-box"><label>Sunday OT Hours</label><input type="number" id="sundayHours" min="0" step="0.5" value="0"></div>
       <div class="quick-box"><label>Public Holiday OT Hours</label><input type="number" id="phHours" min="0" step="0.5" value="8"></div>
@@ -240,15 +240,15 @@ function syncSettings(){const m=currentMonth();if(state.otRates[m]==null)state.o
 
 function strictPlanIssues(d){
  const start=rbaStart(d),days=Array.from({length:7},(_,i)=>rbaDay(rbaAdd(start,i)));
- const hours=x=>x.normal+(x.has?x.actual:x.plan);
+ const hours=x=>x.normal+x.effective;
  const x=rbaDay(d),issues=[];
  if(!Number.isFinite(x.plan)||x.plan<0||x.normal+x.plan>12)issues.push('Daily limit: 12 hours');
- if(x.normal===8&&getDayType(d)==='Weekday'&&x.plan>3)issues.push('Weekday OT limit: 3 hours (8 PM)');
+ if(getDayType(d)==='Weekday'&&x.plan>3)issues.push('Weekday planned OT limit: 3 hours (8 PM)');
  if(days.reduce((n,y)=>n+hours(y),0)>60)issues.push('Weekly limit: 60 hours');
  for(let i=0;i<7;i++){if(Array.from({length:7},(_,j)=>rbaDay(rbaAdd(d,i-j))).every(y=>hours(y)>0)){issues.push('At least one rest day in every seven days');break;}}
  return issues;
 }
-function setStrictPlan(d,value){const old=state.dailyPlans[d];state.dailyPlans[d]=value;const issues=strictPlanIssues(d);if(value>Number(old||0)&&issues.length){if(old===undefined)delete state.dailyPlans[d];else state.dailyPlans[d]=old;alert(issues.join('\n'));return false;}return true;}
+function setStrictPlan(d,value){const old=state.dailyPlans[d];state.dailyPlans[d]=value;const issues=strictPlanIssues(d);if((!Number.isFinite(value)||value<0||(getDayType(d)==='Weekday'&&value>3)||(value>Number(old||0)&&issues.length))){if(old===undefined)delete state.dailyPlans[d];else state.dailyPlans[d]=old;alert(issues.join('\n')||'Invalid planned hours');return false;}return true;}
 function quickFillPlan(){
   if(!confirm("Replace planned OT for this month? Actual OT records will be kept. Non-compliant plans will be rejected."))return;
   const wd=Number(document.getElementById("weekdayHours").value||0),sat=Number(document.getElementById("saturdayHours").value||0),
@@ -258,7 +258,7 @@ function quickFillPlan(){
     const d=dateForDay(day),t=getDayType(d);
     state.dailyPlans[d]=t==="Public Holiday"?ph:t==="Saturday"?sat:t==="Sunday"?sun:t==="Leave"?0:wd;
   }
-  const errors=[];for(let day=1;day<=daysInSelectedMonth();day++){const d=dateForDay(day);if(state.dailyPlans[d]>0){const issues=strictPlanIssues(d);if(issues.length)errors.push(d+": "+issues.join(", "));}}
+  const errors=[];for(let day=1;day<=daysInSelectedMonth();day++){const d=dateForDay(day);if(state.dailyPlans[d]!==0){const issues=strictPlanIssues(d);if(issues.length)errors.push(d+": "+issues.join(", "));}}
   if(errors.length){state.dailyPlans=previous;alert("Plan not saved. Adjust quick-fill hours or rest days.\n"+errors.slice(0,5).join("\n"));render();return;}
   saveState();render();
 }
@@ -276,6 +276,14 @@ function saveActual(){
   saveState();document.getElementById("actualHours").value="";render();
 }
 
+function missedBalance(dates){
+ let balance=0;
+ for(const d of dates){
+  if(d===rbaToday()&&!rbaHas(d))continue;
+  balance=Math.max(0,balance+Number(state.dailyPlans[d]||0)-Number(state.dailyActuals[d]||0));
+ }
+ return balance;
+}
 function render(){
   if(!currentMonth())return;
   const days=daysInSelectedMonth(),cut=cutoffDay(),rate=Number(state.otRates[currentMonth()]||0);
@@ -284,7 +292,7 @@ function render(){
     const d=dateForDay(day),p=Number(state.dailyPlans[d]||0),a=Number(state.dailyActuals[d]||0);
     totalPlan+=p;totalActual+=a;if(day<=cut && (d!==rbaToday()||rbaHas(d))){plannedToToday+=p;actualToToday+=a}else{futurePlan+=p}
   }
-  const missed=Array.from({length:cut},(_,i)=>dateForDay(i+1)).reduce((s,d)=>s+(d===rbaToday()&&!rbaHas(d)?0:Math.max(0,Number(state.dailyPlans[d]||0)-Number(state.dailyActuals[d]||0))),0),achievement=plannedToToday>0?(actualToToday/plannedToToday)*100:0,maxEnd=totalActual+futurePlan;
+  const missed=missedBalance(Array.from({length:cut},(_,i)=>dateForDay(i+1))),achievement=plannedToToday>0?(actualToToday/plannedToToday)*100:0,maxEnd=totalActual+futurePlan;
   document.getElementById("kpiPlan").textContent=fmt(totalPlan)+" hrs";
   document.getElementById("kpiPlannedPay").textContent=money(totalPlan*rate);
   document.getElementById("kpiActual").textContent=fmt(totalActual)+" hrs";
@@ -414,7 +422,7 @@ function rbaDay(d){
  const m=rbaMeta(d),normal=rbaNormal(d),plan=Number(state.dailyPlans[d]||0),actual=Number(state.dailyActuals[d]||0),has=rbaHas(d),today=rbaToday();
  const pending=d>today||(d===today&&!has),effective=pending?plan:actual;
  const warnings=[],violations=[];
- function check(ot,label){if(normal+ot>12)violations.push(label+' >12 h');if(normal===8&&getDayType(d)==='Weekday'&&ot>3)violations.push(label+' exceeds 8 PM cutoff');}
+ function check(ot,label){if(normal+ot>12)violations.push(label+' >12 h');if(getDayType(d)==='Weekday'&&ot>(label==='Plan'?3:4))violations.push(label+' exceeds '+(label==='Plan'?'8 PM planned cutoff':'9 PM actual cutoff'));}
  check(plan,'Plan');if(has)check(actual,'Actual');
  if(d<today&&!has&&plan>0)warnings.push('Actual OT missing');
  return {d,normal,plan,actual,has,pending,effective,warnings,violations};
@@ -444,7 +452,7 @@ function rbaWeekHTML(w){
  ${w.days.map(x=>`<button style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;width:100%;margin-top:4px;text-align:left;background:${x.violations.length?'#633039':x.normal+x.effective===0?'#17352b':'#263544'};color:var(--text);padding:9px 8px;font-size:12px" onclick="editRbaDay('${x.d}')"><span>${dayName(x.d)} ${x.d.slice(-2)}</span><span>${fmt(x.normal)}h</span><span>${fmt(x.effective)}h</span><strong>${fmt(x.normal+x.effective)}h</strong></button>`).join('')}
  <div class="rba-notes ${cls}">${w.issues.length?w.issues.join('<br>'):'No hour/rest-limit warning in entered schedule.'}</div>
  ${w.notes.length?'<details><summary class="rba-warn">Missing data checks</summary><div class="rba-notes">'+w.notes.join('<br>')+'</div></details>':''}
- <div class="rba-muted" style="margin-top:8px">Actual OT where recorded; future planned OT otherwise. Missing past OT treated as zero. Weekday OT assumes a 5 PM start; other days must finish by 8 PM. Missing records do not establish compliance.</div></div>`;
+ <div class="rba-muted" style="margin-top:8px">Actual OT where recorded; future planned OT otherwise. Missing past OT treated as zero. Weekday OT assumes a 5 PM start; finish times on other days are not verified. Missing records do not establish compliance.</div></div>`;
 }
 function renderRBA(){
  const first=currentMonth()+'-01',last=dateForDay(daysInSelectedMonth()),weeks=[];
