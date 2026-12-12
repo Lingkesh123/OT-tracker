@@ -1,1 +1,1 @@
-Plan weekday OT up to 3h; actual up to 4h. Later actual surplus offsets earlier missed OT within the selected month. Existing data retained; back up before updating index.html and sw.js. Existing plans above limits are flagged, not rewritten. Actual records are retained even if limits are exceeded.
+Clean OT Tracker. Replace index.html and sw.js on existing GitHub Pages. Back up phone records first; do not clear site data. Same storage key.

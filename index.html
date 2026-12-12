@@ -63,6 +63,9 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
 }
 
 .rba-week{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:#101b27;min-width:0}.rba-line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rba-muted{color:var(--muted);font-size:12px;line-height:1.5}.rba-good{color:#6ee7a8}.rba-bad{color:#ff8f8f}.rba-warn{color:#ffd166}.rba-bar{height:9px;background:#2b3948;border-radius:8px;overflow:hidden;margin:8px 0}.rba-bar span{display:block;height:100%;background:#39d98a}.rba-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0}.rba-days button{min-width:0;padding:7px 1px;background:#263544;color:var(--text);font-size:11px;line-height:1.5}.rba-days button.bad{background:#633039}.rba-days button.warn{background:#554420}.rba-days button.rest{background:#17352b}.rba-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rba-edit label{font-size:12px;color:var(--muted);min-width:0}.rba-edit input,.rba-edit select{display:block;width:100%;min-width:0;margin-top:4px}.rba-edit input[type=checkbox]{width:auto;display:inline}.rba-notes{font-size:12px;line-height:1.5;margin-top:8px;overflow-wrap:anywhere}.rba-week details{margin-top:8px}.rba-week summary{cursor:pointer;font-size:13px}.rba-detail{padding:6px 0;border-bottom:1px solid var(--border)}
+
+.subvalue{font-size:13px;color:var(--muted);margin-top:5px}.projection{display:flex;justify-content:space-between;gap:8px;padding:12px 4px;color:var(--muted);font-size:13px}.projection strong{color:var(--text)}.settings summary,.day-edit summary{cursor:pointer;font-weight:700}.settings[open] summary{margin-bottom:12px}.day-edit{margin-top:7px}.day-edit summary{font-size:12px;color:var(--muted)}.day-card{padding:9px;margin-bottom:7px}.day-card-header{margin-bottom:6px;align-items:center}.day-date{font-size:14px}.day-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.metric{padding:6px;min-width:0}.metric .m-value{font-size:13px;overflow-wrap:anywhere}.today-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.today-box:last-child{grid-column:auto}.today-panel{padding:9px}.today-box{padding:7px}.table-wrap{max-height:none}table{min-width:550px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.footer-actions{margin-top:10px}.header-controls>div{min-width:0}summary{cursor:pointer}.rba-week{margin-bottom:4px}.rba-week details{margin:8px 0}.kpi .value{overflow-wrap:anywhere}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .value{font-size:19px}.actual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.actual-grid button{grid-column:1/-1}.actual-grid input{min-width:0;font-size:16px}.section{padding:11px}.brand p{display:none}.header-controls input{font-size:16px}.day-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.day-type-badge{font-size:10px}.kpi{padding:11px}.rba-week{padding:10px}}
 </style>
 </head>
 <body>
@@ -84,64 +87,58 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
   </div>
 
   <div class="kpis">
-    <div class="card kpi kpi-blue"><div class="label">Monthly Planned OT</div><div class="value" id="kpiPlan">0 hrs</div></div>
-    <div class="card kpi kpi-cyan"><div class="label">Planned OT Pay</div><div class="value" id="kpiPlannedPay">RM 0.00</div></div>
-    <div class="card kpi kpi-green"><div class="label">Actual OT</div><div class="value" id="kpiActual">0 hrs</div></div>
-    <div class="card kpi kpi-orange"><div class="label">Actual OT Pay</div><div class="value" id="kpiActualPay">RM 0.00</div></div>
-    <div class="card kpi kpi-red"><div class="label">Missed OT</div><div class="value" id="kpiMissedOT">0 hrs</div></div>
-    <div class="card kpi kpi-red"><div class="label">Missed OT Pay</div><div class="value" id="kpiMissedPay">RM 0.00</div></div>
-    <div class="card kpi kpi-yellow"><div class="label">Remaining Planned OT</div><div class="value" id="kpiRemainingOT">0 hrs</div></div>
-    <div class="card kpi kpi-purple"><div class="label">Remaining OT Pay</div><div class="value" id="kpiRemainingPay">RM 0.00</div></div>
+    <div class="card kpi kpi-blue"><div class="label">Monthly target</div><div class="value" id="kpiPlannedPay"></div><div class="subvalue" id="kpiPlan"></div></div>
+    <div class="card kpi kpi-green"><div class="label">Actual earnings</div><div class="value" id="kpiActualPay"></div><div class="subvalue" id="kpiActual"></div></div>
+    <div class="card kpi kpi-red"><div class="label">Missed OT</div><div class="value" id="kpiMissedPay"></div><div class="subvalue" id="kpiMissedOT"></div></div>
+    <div class="card kpi kpi-yellow"><div class="label">Remaining plan</div><div class="value" id="kpiRemainingPay"></div><div class="subvalue" id="kpiRemainingOT"></div></div>
   </div>
-
+  <div class="projection"><span>Projected month-end pay</span><strong id="maxMonthEndPay"></strong></div>
   <section class="card section">
-    <h2>Today</h2>
+    <h2>Log OT</h2>
     <div class="today-panel">
       <div class="today-title" id="todayTitle">Today</div>
       <div class="today-grid">
         <div class="today-box"><span>Planned OT</span><strong id="todayPlan">0 hrs</strong></div>
         <div class="today-box"><span>Actual OT</span><strong id="todayActual">0 hrs</strong></div>
-        <div class="today-box"><span>Today's Pay</span><strong id="todayPay">RM 0.00</strong></div>
+        
       </div>
     </div>
     <div class="actual-grid">
       <input type="date" id="actualDate">
-      <input type="number" id="actualHours" min="0" step="0.5" placeholder="Actual OT hours">
+      <input type="number" id="actualHours" min="0" step="0.5" placeholder="Actual OT hours" aria-label="Actual OT hours">
       <button class="btn-primary" onclick="saveActual()">Save Actual</button>
     </div>
   </section>
 
 <section class="card section" id="rbaSection">
 <h2>Weekly RBA</h2>
-<div class="rba-muted">Sunday–Saturday · 60 h/week · 12 h/day · Plan 8 PM · Actual 9 PM</div>
+<div class="rba-muted">Sun–Sat · 60h/week · 12h/day</div>
 <div id="rbaCurrent" style="margin-top:12px"></div>
 <div id="rbaWeeks"></div><div id="rbaMonthWarnings" class="rba-notes"></div>
-<details id="rbaEditor"><summary>Optional: shift hours</summary>
+<details id="rbaEditor"><summary>Edit normal shift hours</summary>
 <p class="rba-muted">Only use this for exceptions. Tap a day to select it. Normal hours default to 8 on weekdays and 0 on weekends, leave and public holidays. Enter net working hours, excluding breaks.</p>
 <div class="rba-edit">
 <label>Date<input type="date" id="rbaDate"></label>
 <label>Normal hours (net)<input type="number" min="0" max="24" step="0.25" id="rbaNormal"></label>
-<label>Planned net OT<input type="number" min="0" max="24" step="0.25" id="rbaPlan"></label>
-<label>Actual net OT (blank = unrecorded)<input type="number" min="0" max="24" step="0.25" id="rbaActual"></label>
-</div><button class="btn-primary" style="width:100%;margin-top:10px" onclick="saveRbaDay()">Save day settings</button></details>
-</section>
-  <section class="card section">
-    <h2>Current Month Position</h2>
-    <div class="progress"><div id="progressBar"></div></div>
-    <div class="progress-pct" id="progressPct">0%</div>
-    <div class="summary-grid">
-      <div class="summary"><span>Planned up to today</span><strong id="planToToday">0 hrs</strong></div>
-      <div class="summary"><span>Actual up to today</span><strong id="actualToToday">0 hrs</strong></div>
-      <div class="summary"><span>Projected Month-End OT</span><strong id="maxMonthEndOT">0 hrs</strong></div>
-      <div class="summary"><span>Projected Month-End OT Pay</span><strong id="maxMonthEndPay">RM 0.00</strong></div>
-      <div class="summary"><span>Missed OT</span><strong id="missedBox">0 hrs</strong></div>
-      <div class="summary"><span>Missed OT Pay</span><strong id="missedPayBox">RM 0.00</strong></div>
-    </div>
-    <div class="status-line">Status: <strong id="statusText">On Plan</strong></div>
-  </section>
 
+</div><button class="btn-primary" style="width:100%;margin-top:10px" onclick="saveRbaDay()">Save shift hours</button></details>
+</section>
+  <details class="card section settings">
+    <summary>Plan setup</summary>
+    <div class="quick-grid">
+      <div class="quick-box"><label>Weekday OT Hours</label><input type="number" id="weekdayHours" min="0" max="3" step="0.5" value="3"></div>
+      <div class="quick-box"><label>Saturday OT Hours</label><input type="number" id="saturdayHours" min="0" step="0.5" value="5"></div>
+      <div class="quick-box"><label>Sunday OT Hours</label><input type="number" id="sundayHours" min="0" step="0.5" value="0"></div>
+      <div class="quick-box"><label>Public Holiday OT Hours</label><input type="number" id="phHours" min="0" step="0.5" value="8"></div>
+    </div>
+    <div class="actions">
+      <button class="btn-primary wide-mobile" onclick="quickFillPlan()">Quick Fill Month</button>
+
+      <button class="btn-secondary" onclick="clearPlanOnly()">Clear Plan Only</button>
+    </div>
+  </details>
   <section class="card section">
-    <h2>Monthly OT Schedule</h2>
+    <h2>Monthly schedule</h2>
     <div id="mobileSchedule" class="mobile-schedule"></div>
 
     <div class="desktop-schedule">
@@ -154,34 +151,21 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Day</th><th>Day Type</th><th>Planned OT</th><th>Planned Pay</th><th>Actual OT</th><th>Actual Pay</th><th>Variance</th><th>Status</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Plan (h)</th><th>Actual (h)</th><th>Pay (RM)</th></tr></thead>
           <tbody id="plannerBody"></tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <section class="card section">
-    <h2>Monthly OT Plan Setup</h2>
-    <div class="quick-grid">
-      <div class="quick-box"><label>Weekday OT Hours</label><input type="number" id="weekdayHours" min="0" max="3" step="0.5" value="3"></div>
-      <div class="quick-box"><label>Saturday OT Hours</label><input type="number" id="saturdayHours" min="0" step="0.5" value="5"></div>
-      <div class="quick-box"><label>Sunday OT Hours</label><input type="number" id="sundayHours" min="0" step="0.5" value="0"></div>
-      <div class="quick-box"><label>Public Holiday OT Hours</label><input type="number" id="phHours" min="0" step="0.5" value="8"></div>
-    </div>
-    <div class="actions">
-      <button class="btn-primary wide-mobile" onclick="quickFillPlan()">Quick Fill Month</button>
-      <button class="btn-secondary" onclick="saveMonthlyPlan()">Save Monthly Plan</button>
-      <button class="btn-secondary" onclick="clearPlanOnly()">Clear Plan Only</button>
-    </div>
-  </section>
 
-  <section class="card section">
+
+  <details class="card section settings"><summary>Data &amp; backup</summary>
     <div class="footer-actions">
       <button class="btn-secondary" onclick="exportCSV()">Export CSV</button><button class="btn-secondary" onclick="backupData()">Backup Data</button>
       <button class="btn-danger" onclick="clearMonth()">Clear This Month</button>
     </div>
-  </section>
+  </details>
 </main>
 
 <script>
@@ -263,9 +247,7 @@ function quickFillPlan(){
   saveState();render();
 }
 
-function saveMonthlyPlan(){
-  saveState();render();alert("Monthly OT plan saved.");
-}
+
 
 function saveActual(){
   const d=document.getElementById("actualDate").value,h=Number(document.getElementById("actualHours").value);
@@ -301,18 +283,7 @@ function render(){
   document.getElementById("kpiMissedPay").textContent=money(missed*rate);
   document.getElementById("kpiRemainingOT").textContent=fmt(futurePlan)+" hrs";
   document.getElementById("kpiRemainingPay").textContent=money(futurePlan*rate);
-  document.getElementById("planToToday").textContent=fmt(plannedToToday)+" hrs";
-  document.getElementById("actualToToday").textContent=fmt(actualToToday)+" hrs";
-  document.getElementById("maxMonthEndOT").textContent=fmt(maxEnd)+" hrs";
   document.getElementById("maxMonthEndPay").textContent=money(maxEnd*rate);
-  document.getElementById("missedBox").textContent=fmt(missed)+" hrs";
-  document.getElementById("missedPayBox").textContent=money(missed*rate);
-  document.getElementById("progressBar").style.width=Math.min(achievement,100)+"%";
-  document.getElementById("progressPct").textContent=achievement.toFixed(0)+"%";
-  const st=document.getElementById("statusText");
-  if(missed>0){st.textContent="Missed "+fmt(missed)+" hrs";st.style.color="#ff8f8f"}
-  else if(actualToToday>plannedToToday){st.textContent="Above Plan by "+fmt(actualToToday-plannedToToday)+" hrs";st.style.color="#6ee7a8"}
-  else{st.textContent="On Plan";st.style.color="var(--text)"}
   renderToday(rate);renderDesktop(days,rate);renderMobile(days,rate);renderRBA();
 }
 
@@ -322,7 +293,6 @@ function renderToday(rate){
   document.getElementById("todayTitle").textContent=prettyDate(d)+" · "+dayName(d);
   document.getElementById("todayPlan").textContent=fmt(p)+" hrs";
   document.getElementById("todayActual").textContent=fmt(a)+" hrs";
-  document.getElementById("todayPay").textContent=money(a*Number(state.otRates[d.slice(0,7)]??rate));
 }
 
 function renderDesktop(days,rate){
@@ -332,13 +302,13 @@ function renderDesktop(days,rate){
     const has=Object.prototype.hasOwnProperty.call(state.dailyActuals,d),a=has?Number(state.dailyActuals[d]||0):null,v=a===null?null:a-p;
     const status=a===null?"Not Updated":v>0?"Above Plan":v<0?"Missed":"On Plan";
     const tr=document.createElement("tr");tr.dataset.date=d;tr.className=rowClass(type);
-    tr.innerHTML=`<td>${d}</td><td>${dayName(d)}</td><td><select class="day-type">
+    tr.innerHTML=`<td>${d.slice(5)} · ${dayName(d)}</td><td><select class="day-type">
       <option ${type==="Weekday"?"selected":""}>Weekday</option><option ${type==="Saturday"?"selected":""}>Saturday</option>
       <option ${type==="Sunday"?"selected":""}>Sunday</option><option ${type==="Public Holiday"?"selected":""}>Public Holiday</option>
       <option ${type==="Leave"?"selected":""}>Leave</option></select></td>
-      <td><input class="plan-input" type="number" min="0" step="0.5" value="${p}"></td><td>${money(p*rate)}</td>
-      <td>${a===null?"-":fmt(a)+" hrs"}</td><td>${a===null?"-":money(a*rate)}</td>
-      <td>${v===null?"-":(v>0?"+":"")+fmt(v)+" hrs"}</td><td>${status}</td>`;
+      <td><input class="plan-input" type="number" min="0" step="0.5" value="${p}"></td>
+      <td>${a===null?"-":fmt(a)+" hrs"}</td><td>${a===null?"-":(a*rate).toFixed(2)}</td>
+      `;
     const t=tr.querySelector(".day-type"),inp=tr.querySelector(".plan-input");
     t.addEventListener("change",()=>applyTypeDefault(d,t.value,inp));
     inp.addEventListener("change",()=>{setStrictPlan(d,Number(inp.value||0));state.dayTypes[d]=t.value;saveState();render()});
@@ -354,20 +324,18 @@ function renderMobile(days,rate){
     const status=a===null?"Not Updated":v>0?"Above Plan":v<0?"Missed":"On Plan";
     const card=document.createElement("div");card.className="day-card "+mobileClass(type);card.dataset.date=d;
     const vc=v===null?"":v<0?"bad":v>0?"good":"";
-    card.innerHTML=`<div class="day-card-header"><div><div class="day-date">${prettyDate(d)}</div><div class="day-sub">${dayName(d)}</div></div><div class="day-type-badge">${type}</div></div>
+    card.innerHTML=`<div class="day-card-header"><div><div class="day-date">${d.slice(8)} ${new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short"})} · ${dayName(d)}</div></div><div class="day-type-badge">${type}</div></div>
       <div class="day-metrics">
-        <div class="metric"><div class="m-label">Plan</div><div class="m-value">${fmt(p)} hrs</div></div>
-        <div class="metric"><div class="m-label">Actual</div><div class="m-value">${a===null?"-":fmt(a)+" hrs"}</div></div>
-        <div class="metric ${vc}"><div class="m-label">Variance</div><div class="m-value">${v===null?"-":(v>0?"+":"")+fmt(v)+" hrs"}</div></div>
-        <div class="metric"><div class="m-label">Plan Pay</div><div class="m-value">${money(p*rate)}</div></div>
-        <div class="metric"><div class="m-label">Actual Pay</div><div class="m-value">${a===null?"-":money(a*rate)}</div></div>
-        <div class="metric status-metric"><div class="m-label">Status</div><div class="m-value" style="font-size:13px">${status}</div></div>
+        <div class="metric"><div class="m-label">Plan</div><div class="m-value">${fmt(p)}h</div></div>
+        <div class="metric ${vc}"><div class="m-label">Actual</div><div class="m-value">${a===null?"—":fmt(a)+"h"}</div></div>
+        <div class="metric"><div class="m-label">Pay</div><div class="m-value">${a===null?"—":money(a*rate)}</div></div>
       </div>
+      <details class="day-edit"><summary>Edit plan / day</summary>
       <div class="mobile-edit"><select class="mobile-day-type">
         <option ${type==="Weekday"?"selected":""}>Weekday</option><option ${type==="Saturday"?"selected":""}>Saturday</option>
         <option ${type==="Sunday"?"selected":""}>Sunday</option><option ${type==="Public Holiday"?"selected":""}>Public Holiday</option>
         <option ${type==="Leave"?"selected":""}>Leave</option></select>
-        <input class="mobile-plan-input" type="number" min="0" step="0.5" value="${p}" aria-label="Planned OT"></div>`;
+        <input class="mobile-plan-input" type="number" min="0" step="0.5" value="${p}" aria-label="Planned OT"></div></details>`;
     const t=card.querySelector(".mobile-day-type"),inp=card.querySelector(".mobile-plan-input");
     t.addEventListener("change",()=>applyTypeDefault(d,t.value,inp));
     inp.addEventListener("change",()=>{setStrictPlan(d,Number(inp.value||0));state.dayTypes[d]=t.value;saveState();render()});
@@ -444,15 +412,15 @@ let selectedRbaWeek=null;
 function chooseRbaWeek(d){selectedRbaWeek=d;renderRBA();}
 function rbaWeekHTML(w){
  const cls=w.issues.length?'rba-bad':'rba-good';
- return `<div class="rba-week"><div class="rba-line"><span>Projected working hours</span><strong class="${cls}" style="font-size:22px">${fmt(w.projected)} / 60 h</strong></div>
+ return `<div class="rba-week"><div class="rba-line"><span>Projected week</span><strong class="${cls}" style="font-size:22px">${fmt(w.projected)} / 60 h</strong></div>
  <div class="rba-bar"><span style="width:${Math.min(100,w.projected/60*100)}%;background:${w.issues.length?'#ff6b6b':'#39d98a'}"></span></div>
  <div class="rba-muted">Normal ${fmt(w.normal)} h · Recorded OT ${fmt(w.actual)} h · Planned OT ${fmt(w.plan)} h</div>
- <div style="margin:12px 0"><span class="rba-muted">Remaining weekly OT allowance (after recorded OT)</span><br><strong style="font-size:24px">${fmt(w.remaining)} h</strong><br><span class="rba-muted">${fmt(w.unallocated)} h unallocated after remaining plan</span></div>
- <div class="rba-line"><strong>Day</strong><strong>Normal / OT / Total</strong></div>
- ${w.days.map(x=>`<button style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;width:100%;margin-top:4px;text-align:left;background:${x.violations.length?'#633039':x.normal+x.effective===0?'#17352b':'#263544'};color:var(--text);padding:9px 8px;font-size:12px" onclick="editRbaDay('${x.d}')"><span>${dayName(x.d)} ${x.d.slice(-2)}</span><span>${fmt(x.normal)}h</span><span>${fmt(x.effective)}h</span><strong>${fmt(x.normal+x.effective)}h</strong></button>`).join('')}
- <div class="rba-notes ${cls}">${w.issues.length?w.issues.join('<br>'):'No hour/rest-limit warning in entered schedule.'}</div>
+ <div style="margin:12px 0"><span class="rba-muted">Remaining OT allowance</span><br><strong style="font-size:24px">${fmt(w.remaining)} h</strong><br><span class="rba-muted">${fmt(w.unallocated)} h spare after planned OT</span></div>
+ <details><summary>Daily breakdown</summary><div class="rba-line"><strong>Day</strong><strong>Normal / OT / Total</strong></div>
+ ${w.days.map(x=>`<button style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;width:100%;margin-top:4px;text-align:left;background:${x.violations.length?'#633039':x.normal+x.effective===0?'#17352b':'#263544'};color:var(--text);padding:9px 8px;font-size:12px" onclick="editRbaDay('${x.d}')"><span>${dayName(x.d)} ${x.d.slice(-2)}</span><span>${fmt(x.normal)}h</span><span>${fmt(x.effective)}h</span><strong>${fmt(x.normal+x.effective)}h</strong></button>`).join('')}</details>
+ <div class="rba-notes ${cls}">${w.issues.length?w.issues.join('<br>'):'No hour/rest-limit warning.'}</div>
  ${w.notes.length?'<details><summary class="rba-warn">Missing data checks</summary><div class="rba-notes">'+w.notes.join('<br>')+'</div></details>':''}
- <div class="rba-muted" style="margin-top:8px">Actual OT where recorded; future planned OT otherwise. Missing past OT treated as zero. Weekday OT assumes a 5 PM start; finish times on other days are not verified. Missing records do not establish compliance.</div></div>`;
+ <div class="rba-muted" style="margin-top:8px">Projection uses recorded OT and remaining plans. Missing past OT counts as zero; finish times are not verified.</div></div>`;
 }
 function renderRBA(){
  const first=currentMonth()+'-01',last=dateForDay(daysInSelectedMonth()),weeks=[];
@@ -466,9 +434,9 @@ function renderRBA(){
  document.getElementById('rbaMonthWarnings').innerHTML=flagged.length?`<details><summary class="rba-bad">${flagged.length} week(s) with warnings this month</summary>${flagged.map(x=>`<button class="btn-secondary" style="margin:4px" onclick="chooseRbaWeek('${x.start}')">${x.start.slice(5)}</button>`).join('')}</details>`:'';
  if(!document.getElementById('rbaDate').value)loadRbaEditor(rbaToday());
 }
-function loadRbaEditor(d){const m=rbaMeta(d);document.getElementById('rbaDate').value=d;document.getElementById('rbaNormal').value=rbaNormal(d);document.getElementById('rbaPlan').value=state.dailyPlans[d]||0;document.getElementById('rbaActual').value=rbaHas(d)?state.dailyActuals[d]:'';}
+function loadRbaEditor(d){document.getElementById('rbaDate').value=d;document.getElementById('rbaNormal').value=rbaNormal(d);}
 function editRbaDay(d){loadRbaEditor(d);const e=document.getElementById('rbaEditor');e.open=true;e.scrollIntoView({block:'nearest',behavior:'smooth'});}
-function saveRbaDay(){const get=id=>document.getElementById(id),d=get('rbaDate').value,n=Number(get('rbaNormal').value),p=Number(get('rbaPlan').value),raw=get('rbaActual').value,a=Number(raw);if(!d||![n,p,a].every(x=>Number.isFinite(x)&&x>=0&&x<=24)||(raw!==''&&d>rbaToday())){alert('Check hours and date. Actual OT cannot be entered for future dates.');return;}if(!state.rba)state.rba={};state.rba[d]={normal:n};setStrictPlan(d,p);if(raw==='')delete state.dailyActuals[d];else state.dailyActuals[d]=a;saveState();render();loadRbaEditor(d);}
+function saveRbaDay(){const d=document.getElementById('rbaDate').value,n=Number(document.getElementById('rbaNormal').value);if(!d||!Number.isFinite(n)||n<0||n>12){alert('Enter normal hours between 0 and 12.');return;}state.rba[d]={...rbaMeta(d),normal:n};saveState();render();}
 
 migrateLegacyDataIfNeeded();
 try{const raw=localStorage.getItem(STORAGE_KEY);if(raw&&!localStorage.getItem(STORAGE_KEY+"_pre_rba_backup"))localStorage.setItem(STORAGE_KEY+"_pre_rba_backup",raw);}catch(e){console.warn(e);}
@@ -478,7 +446,7 @@ document.getElementById("monthPicker").value=localMonth;document.getElementById(
 
 document.getElementById("monthPicker").addEventListener("change",()=>{syncSettings();document.getElementById("actualDate").value=currentMonth()+"-01";render()});
 document.getElementById("otRate").addEventListener("input",e=>{state.otRates[currentMonth()]=Number(e.target.value||0);saveState();render()});
-document.getElementById("actualDate").addEventListener("change",render);
+document.getElementById("actualDate").addEventListener("change",()=>{const d=document.getElementById("actualDate").value;document.getElementById("actualHours").value=rbaHas(d)?state.dailyActuals[d]:"";render();});
 document.getElementById("rbaDate").addEventListener("change",e=>{if(e.target.value)loadRbaEditor(e.target.value)});
 
 let deferredPrompt=null;
