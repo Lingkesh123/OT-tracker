@@ -66,6 +66,7 @@ tr.row-weekday td{background:var(--weekday)}tr.row-saturday td{background:var(--
 
 .subvalue{font-size:13px;color:var(--muted);margin-top:5px}.projection{display:flex;justify-content:space-between;gap:8px;padding:12px 4px;color:var(--muted);font-size:13px}.projection strong{color:var(--text)}.settings summary,.day-edit summary{cursor:pointer;font-weight:700}.settings[open] summary{margin-bottom:12px}.day-edit{margin-top:7px}.day-edit summary{font-size:12px;color:var(--muted)}.day-card{padding:9px;margin-bottom:7px}.day-card-header{margin-bottom:6px;align-items:center}.day-date{font-size:14px}.day-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.metric{padding:6px;min-width:0}.metric .m-value{font-size:13px;overflow-wrap:anywhere}.today-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.today-box:last-child{grid-column:auto}.today-panel{padding:9px}.today-box{padding:7px}.table-wrap{max-height:none}table{min-width:550px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.footer-actions{margin-top:10px}.header-controls>div{min-width:0}summary{cursor:pointer}.rba-week{margin-bottom:4px}.rba-week details{margin:8px 0}.kpi .value{overflow-wrap:anywhere}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .value{font-size:19px}.actual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.actual-grid button{grid-column:1/-1}.actual-grid input{min-width:0;font-size:16px}.section{padding:11px}.brand p{display:none}.header-controls input{font-size:16px}.day-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.day-type-badge{font-size:10px}.kpi{padding:11px}.rba-week{padding:10px}}
+.weekly-row{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr));gap:3px;width:100%;margin-top:4px;text-align:center;color:var(--text);padding:9px 4px;font-size:12px;align-items:center}.weekly-row span:first-child{text-align:left}.weekly-head{color:var(--muted);font-weight:bold;font-size:11px;padding:5px 4px}.weekly-row>*{min-width:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -228,7 +229,7 @@ function strictPlanIssues(d){
  const x=rbaDay(d),issues=[];
  if(!Number.isFinite(x.plan)||x.plan<0||x.normal+x.plan>12)issues.push('Daily limit: 12 hours');
  if(getDayType(d)==='Weekday'&&x.plan>3)issues.push('Weekday planned OT limit: 3 hours (8 PM)');
- if(days.reduce((n,y)=>n+hours(y),0)>60)issues.push('Weekly limit: 60 hours');
+ if(days.reduce((n,y)=>n+hours(y),0)>60||days.reduce((n,y)=>n+y.normal+y.plan,0)>60)issues.push('Weekly limit: 60 hours');
  for(let i=0;i<7;i++){if(Array.from({length:7},(_,j)=>rbaDay(rbaAdd(d,i-j))).every(y=>hours(y)>0)){issues.push('At least one rest day in every seven days');break;}}
  return issues;
 }
@@ -262,9 +263,9 @@ function missedBalance(dates){
  let balance=0;
  for(const d of dates){
   if(d===rbaToday()&&!rbaHas(d))continue;
-  balance=Math.max(0,balance+Number(state.dailyPlans[d]||0)-Number(state.dailyActuals[d]||0));
+  balance+=Number(state.dailyPlans[d]||0)-Number(state.dailyActuals[d]||0);
  }
- return balance;
+ return Math.max(0,balance);
 }
 function render(){
   if(!currentMonth())return;
@@ -327,7 +328,7 @@ function renderMobile(days,rate){
     card.innerHTML=`<div class="day-card-header"><div><div class="day-date">${d.slice(8)} ${new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short"})} · ${dayName(d)}</div></div><div class="day-type-badge">${type}</div></div>
       <div class="day-metrics">
         <div class="metric"><div class="m-label">Plan</div><div class="m-value">${fmt(p)}h</div></div>
-        <div class="metric ${vc}"><div class="m-label">Actual</div><div class="m-value">${a===null?"—":fmt(a)+"h"}</div></div>
+        <div class="metric ${vc}"><div class="m-label">Actual</div><div class="m-value">${a===null?"—":fmt(a)+"h"}${v===null||v===0?"":` <small style="font-size:10px">(${v>0?"+":""}${fmt(v)})</small>`}</div></div>
         <div class="metric"><div class="m-label">Pay</div><div class="m-value">${a===null?"—":money(a*rate)}</div></div>
       </div>
       <details class="day-edit"><summary>Edit plan / day</summary>
@@ -399,6 +400,7 @@ function rbaWeek(start){
  const days=Array.from({length:7},(_,i)=>rbaDay(rbaAdd(start,i))),sum=k=>days.reduce((a,b)=>a+b[k],0);
  const normal=sum('normal'),plan=sum('plan'),actual=sum('actual'),projected=normal+sum('effective'),planned=normal+plan;
  const elapsed=days.filter(x=>x.d<=rbaToday()).reduce((s,x)=>s+x.normal+x.actual,0);
+ const pendingPlan=days.filter(x=>x.pending).reduce((s,x)=>s+x.plan,0),elapsedPlan=days.filter(x=>!x.pending).reduce((s,x)=>s+x.plan,0),missed=Math.max(0,elapsedPlan-actual);
  const actualTotal=normal+actual,remaining=Math.max(0,60-actualTotal),unallocated=Math.max(0,60-projected);
  const issues=[],notes=[];
  if(planned>60)issues.push('Original plan exceeds 60 h');if(actualTotal>60)issues.push('Recorded OT + full-week scheduled shifts exceed 60 h');if(projected>60)issues.push('Projected week exceeds 60 h');
@@ -406,21 +408,25 @@ function rbaWeek(start){
  for(const x of days){if(x.violations.length)issues.push(x.d.slice(5)+': '+x.violations.join(', '));if(x.warnings.length)notes.push(x.d.slice(5)+': '+x.warnings.join(', '));}
  for(const x of days){const streak=Array.from({length:7},(_,i)=>rbaDay(rbaAdd(x.d,-i))).every(y=>y.normal+y.effective>0);if(streak){issues.push('7 consecutive working days ending '+x.d.slice(5));break;}}
  if(days.some(x=>x.d.slice(0,7)!==currentMonth()))notes.push('Cross-month week: verify adjacent month records and normal shifts.');
- return {start,days,normal,plan,actual,projected,planned,elapsed,remaining,unallocated,issues,notes};
+ return {start,days,normal,plan,actual,projected,planned,elapsed,remaining,unallocated,pendingPlan,missed,issues,notes};
 }
 let selectedRbaWeek=null;
 function chooseRbaWeek(d){selectedRbaWeek=d;renderRBA();}
 function rbaWeekHTML(w){
  const cls=w.issues.length?'rba-bad':'rba-good';
+ const signed=v=>v>0?'+'+fmt(v)+'h':v<0?'−'+fmt(-v)+'h':'—';
+ const row=x=>{const v=x.actual-x.plan;return `<button class="weekly-row" style="background:${x.violations.length?'#633039':x.normal+x.effective===0?'#17352b':'#263544'}" onclick="editRbaDay('${x.d}')"><span>${dayName(x.d)} ${x.d.slice(-2)}</span><span>${fmt(x.plan)}h</span><span>${x.has?fmt(x.actual)+'h':'—'}</span><strong class="${x.has?(v>0?'rba-good':v<0?'rba-bad':''):''}">${x.pending?'—':x.has?signed(v):x.plan?'?':'—'}</strong><span>${fmt(x.normal+x.effective)}h</span></button>`};
  return `<div class="rba-week"><div class="rba-line"><span>Projected week</span><strong class="${cls}" style="font-size:22px">${fmt(w.projected)} / 60 h</strong></div>
  <div class="rba-bar"><span style="width:${Math.min(100,w.projected/60*100)}%;background:${w.issues.length?'#ff6b6b':'#39d98a'}"></span></div>
- <div class="rba-muted">Normal ${fmt(w.normal)} h · Recorded OT ${fmt(w.actual)} h · Planned OT ${fmt(w.plan)} h</div>
- <div style="margin:12px 0"><span class="rba-muted">Remaining OT allowance</span><br><strong style="font-size:24px">${fmt(w.remaining)} h</strong><br><span class="rba-muted">${fmt(w.unallocated)} h spare after planned OT</span></div>
- <details><summary>Daily breakdown</summary><div class="rba-line"><strong>Day</strong><strong>Normal / OT / Total</strong></div>
- ${w.days.map(x=>`<button style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;width:100%;margin-top:4px;text-align:left;background:${x.violations.length?'#633039':x.normal+x.effective===0?'#17352b':'#263544'};color:var(--text);padding:9px 8px;font-size:12px" onclick="editRbaDay('${x.d}')"><span>${dayName(x.d)} ${x.d.slice(-2)}</span><span>${fmt(x.normal)}h</span><span>${fmt(x.effective)}h</span><strong>${fmt(x.normal+x.effective)}h</strong></button>`).join('')}</details>
+ <div class="rba-muted">Normal ${fmt(w.normal)}h + Actual OT ${fmt(w.actual)}h + Remaining plan ${fmt(w.pendingPlan)}h</div>
+ <div class="rba-line" style="margin-top:12px"><span>Weekly missed OT</span><strong class="${w.missed?'rba-bad':'rba-good'}">${fmt(w.missed)}h</strong></div>
+ <div class="rba-line" style="margin-top:8px"><span>Extra OT capacity*</span><strong class="${cls}" style="font-size:22px">${fmt(w.unallocated)}h</strong></div>
+ <details open><summary>Daily breakdown</summary><div class="weekly-row weekly-head"><span>Day</span><span>Plan</span><span>Actual</span><span>+/−</span><span>Total*</span></div>
+ ${w.days.map(row).join('')}
+ <div class="rba-muted" style="margin-top:6px">*Total includes normal shift and actual or pending planned OT. Extra capacity is weekly headroom, subject to daily and rest limits. ? = missing record.</div></details>
  <div class="rba-notes ${cls}">${w.issues.length?w.issues.join('<br>'):'No hour/rest-limit warning.'}</div>
  ${w.notes.length?'<details><summary class="rba-warn">Missing data checks</summary><div class="rba-notes">'+w.notes.join('<br>')+'</div></details>':''}
- <div class="rba-muted" style="margin-top:8px">Projection uses recorded OT and remaining plans. Missing past OT counts as zero; finish times are not verified.</div></div>`;
+ <div class="rba-muted" style="margin-top:8px">Missing past OT counts as zero; finish times are not verified.</div></div>`;
 }
 function renderRBA(){
  const first=currentMonth()+'-01',last=dateForDay(daysInSelectedMonth()),weeks=[];
